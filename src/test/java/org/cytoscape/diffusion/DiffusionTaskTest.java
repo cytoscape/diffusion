@@ -31,8 +31,9 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-import static org.mockito.Matchers.eq;
-import static org.mockito.Matchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.nullable;
 public class DiffusionTaskTest {
 	
 	public static String columnName = DiffuseSelectedTask.DIFFUSION_INPUT_COL_NAME;
@@ -118,7 +119,7 @@ public class DiffusionTaskTest {
 		
 		DiffusionServiceClient client = mock(DiffusionServiceClient.class);
 		
-		when(client.diffuse(any(String.class), any(String.class), any(Double.class), any(DiffuseSelectedTask.class))).thenReturn(errorServiceResponse);
+		when(client.diffuse(nullable(String.class), nullable(String.class), nullable(Double.class), any(DiffuseSelectedTask.class))).thenReturn(errorServiceResponse);
 		
 		TunableSetter tunableSetter = mock(TunableSetter.class);
 		DiffuseSelectedTask task = new DiffuseSelectedTask(

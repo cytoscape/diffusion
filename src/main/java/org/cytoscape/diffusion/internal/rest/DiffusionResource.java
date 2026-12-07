@@ -6,13 +6,13 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import javax.ws.rs.Consumes;
-import javax.ws.rs.POST;
-import javax.ws.rs.Path;
-import javax.ws.rs.PathParam;
-import javax.ws.rs.Produces;
-import javax.ws.rs.core.MediaType;
-import javax.ws.rs.core.Response;
+import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.PathParam;
+import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.core.MediaType;
+import jakarta.ws.rs.core.Response;
 
 import org.cytoscape.application.CyApplicationManager;
 
@@ -41,14 +41,16 @@ import org.osgi.util.tracker.ServiceTracker;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import io.swagger.annotations.Api;
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiOperation;
-import io.swagger.annotations.ApiParam;
-import io.swagger.annotations.ApiResponse;
-import io.swagger.annotations.ApiResponses;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.parameters.RequestBody;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
 
-@Api(tags = {"Apps: Diffusion"})
+@Tag(name = "Apps: Diffusion")
 @Path("/diffusion/v1/")
 public class DiffusionResource {
 
@@ -176,7 +178,7 @@ public class DiffusionResource {
 		throw getCIExceptionFactory().getCIException(404, new CIError[]{this.buildCIError(404, resourcePath, errorType, messageString, null)});		
 	}
 	
-	@ApiModel(value="Diffusion App Response", description="Diffusion Analysis Results in CI Format", parent=CIResponse.class)
+	@Schema(title = "Diffusion App Response", description = "Diffusion Analysis Results in CI Format")
 	public static class DiffusionAppResponse extends CIResponse<DiffusionResultColumns>{
 
 	}
@@ -185,13 +187,11 @@ public class DiffusionResource {
 	@Produces("application/json")
 	@Consumes("application/json")
 	@Path("currentView/diffuse_with_options")
-	@ApiOperation(value = "Execute Diffusion Analysis on Current View with Options",
-	notes = DiffusionDocumentation.GENERIC_SWAGGER_NOTES,
-	response = DiffusionAppResponse.class)
+	@Operation(summary = "Execute Diffusion Analysis on Current View with Options", description = DiffusionDocumentation.GENERIC_SWAGGER_NOTES, responses = { @ApiResponse(responseCode = "200", description = "Success", content = @Content(schema = @Schema(implementation = DiffusionAppResponse.class))) })
 	@ApiResponses(value = { 
-			@ApiResponse(code = 404, message = "Network or Network View does not exist", response = CIResponse.class)
+			@ApiResponse(responseCode = "404", description = "Network or Network View does not exist", content = @Content(schema = @Schema(implementation = CIResponse.class)))
 	})
-	public Response diffuseWithOptions(@ApiParam(value = "Diffusion Parameters", required = true) DiffusionParameters diffusionParameters)
+	public Response diffuseWithOptions(@RequestBody(description = "Diffusion Parameters", required = true) DiffusionParameters diffusionParameters)
 	{
 		CyNetwork cyNetwork = getCyNetwork("diffuse_current_view_with_options", CY_NETWORK_NOT_FOUND_CODE);
 		CyNetworkView cyNetworkView = getCyNetworkView("diffuse_current_view_with_options", CY_NETWORK_VIEW_NOT_FOUND_CODE);
@@ -218,13 +218,11 @@ public class DiffusionResource {
 	@Produces("application/json")
 	@Consumes("application/json")
 	@Path("{networkSUID}/views/{networkViewSUID}/diffuse_with_options")
-	@ApiOperation(value = "Execute Diffusion Analysis on a Specific Network View with Options",
-	notes = DiffusionDocumentation.GENERIC_SWAGGER_NOTES,
-	response = DiffusionAppResponse.class)
+	@Operation(summary = "Execute Diffusion Analysis on a Specific Network View with Options", description = DiffusionDocumentation.GENERIC_SWAGGER_NOTES, responses = { @ApiResponse(responseCode = "200", description = "Success", content = @Content(schema = @Schema(implementation = DiffusionAppResponse.class))) })
 	@ApiResponses(value = { 
-			@ApiResponse(code = 404, message = "Network does not exist", response = CIResponse.class)
+			@ApiResponse(responseCode = "404", description = "Network does not exist", content = @Content(schema = @Schema(implementation = CIResponse.class)))
 	})
-	public Response diffuseWithOptions(@ApiParam(value="Network SUID (see GET /v1/networks)") @PathParam("networkSUID") long networkSUID, @ApiParam(value="Network View SUID (see GET /v1/networks/{networkId}/views)") @PathParam("networkViewSUID") long networkViewSUID, @ApiParam(value = "Diffusion Parameters", required = true) DiffusionParameters diffusionParameters) {
+	public Response diffuseWithOptions(@Parameter(description = "Network SUID (see GET /v1/networks)") @PathParam("networkSUID") long networkSUID, @Parameter(description = "Network View SUID (see GET /v1/networks/{networkId}/views)") @PathParam("networkViewSUID") long networkViewSUID, @RequestBody(description = "Diffusion Parameters", required = true) DiffusionParameters diffusionParameters) {
 
 		//System.out.println("Accessing Diffusion with options via REST");
 		CyNetworkView cyNetworkView = getCyNetworkView("diffuse_with_options", CY_NETWORK_VIEW_NOT_FOUND_CODE, networkSUID, networkViewSUID);
@@ -260,11 +258,9 @@ public class DiffusionResource {
 	@Produces("application/json")
 	@Consumes("application/json")
 	@Path("currentView/diffuse")
-	@ApiOperation(value = "Execute Diffusion Analysis on Current View",
-	notes = DiffusionDocumentation.GENERIC_SWAGGER_NOTES + DiffusionDocumentation.ADDITIONAL_SELECTION_SWAGGER_NOTES,
-	response = DiffusionAppResponse.class)
+	@Operation(summary = "Execute Diffusion Analysis on Current View", description = DiffusionDocumentation.GENERIC_SWAGGER_NOTES + DiffusionDocumentation.ADDITIONAL_SELECTION_SWAGGER_NOTES, responses = { @ApiResponse(responseCode = "200", description = "Success", content = @Content(schema = @Schema(implementation = DiffusionAppResponse.class))) })
 	@ApiResponses(value = { 
-			@ApiResponse(code = 404, message = "Network or Network View does not exist", response = CIResponse.class)
+			@ApiResponse(responseCode = "404", description = "Network or Network View does not exist", content = @Content(schema = @Schema(implementation = CIResponse.class)))
 	})
 	public Response diffuse()
 	{
@@ -280,15 +276,13 @@ public class DiffusionResource {
 	@Produces("application/json")
 	@Consumes("application/json")
 	@Path("{networkSUID}/views/{networkViewSUID}/diffuse")
-	@ApiOperation(value = "Execute Diffusion Analysis on a Specific Network View",
-	notes = DiffusionDocumentation.GENERIC_SWAGGER_NOTES + DiffusionDocumentation.ADDITIONAL_SELECTION_SWAGGER_NOTES,
-	response = DiffusionAppResponse.class)
+	@Operation(summary = "Execute Diffusion Analysis on a Specific Network View", description = DiffusionDocumentation.GENERIC_SWAGGER_NOTES + DiffusionDocumentation.ADDITIONAL_SELECTION_SWAGGER_NOTES, responses = { @ApiResponse(responseCode = "200", description = "Success", content = @Content(schema = @Schema(implementation = DiffusionAppResponse.class))) })
 
 	@ApiResponses(value = { 
-			@ApiResponse(code = 404, message = "Network does not exist", response = CIResponse.class),
+			@ApiResponse(responseCode = "404", description = "Network does not exist", content = @Content(schema = @Schema(implementation = CIResponse.class))),
 	})
 
-	public Response diffuse(@ApiParam(value="Network SUID (see GET /v1/networks)") @PathParam("networkSUID") long networkSUID, @ApiParam(value="Network View SUID (see GET /v1/networks/{networkId}/views)") @PathParam("networkViewSUID") long networkViewSUID) {
+	public Response diffuse(@Parameter(description = "Network SUID (see GET /v1/networks)") @PathParam("networkSUID") long networkSUID, @Parameter(description = "Network View SUID (see GET /v1/networks/{networkId}/views)") @PathParam("networkViewSUID") long networkViewSUID) {
 
 		System.out.println("Accessing Diffusion via REST");
 		DiffusionTaskObserver taskObserver = new DiffusionTaskObserver(this, "diffuse", TASK_EXECUTION_ERROR_CODE);
