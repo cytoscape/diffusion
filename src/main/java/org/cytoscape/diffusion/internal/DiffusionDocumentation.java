@@ -1,6 +1,5 @@
 package org.cytoscape.diffusion.internal;
 
-import io.swagger.annotations.ApiModelProperty;
 
 public class DiffusionDocumentation {
 	public static final String GENERIC_SWAGGER_NOTES = "Diffusion will send the selected network view and its selected nodes to "

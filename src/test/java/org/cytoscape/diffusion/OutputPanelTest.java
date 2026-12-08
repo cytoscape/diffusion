@@ -35,10 +35,9 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 import javax.swing.SwingUtilities;
 
-import static org.mockito.Matchers.anyObject;
-import static org.mockito.Matchers.any;
-import static org.mockito.Matchers.same;
-import static org.mockito.Matchers.eq;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.same;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -85,7 +84,7 @@ public class OutputPanelTest {
 				}
 				return null;
 			}
-		}).when(serviceRegistrar).registerService(anyObject(), any(Class.class), any(Properties.class));
+		}).when(serviceRegistrar).registerService(any(), any(Class.class), any(Properties.class));
 		
 		doAnswer( new Answer<Void>() {
 			public Void answer(InvocationOnMock invocation) {
@@ -99,11 +98,11 @@ public class OutputPanelTest {
 				}
 				return null;
 			}
-		}).when(serviceRegistrar).unregisterService(anyObject(), any(Class.class));
+		}).when(serviceRegistrar).unregisterService(any(), any(Class.class));
 		
 		
-		//doNothing().when(serviceRegistrar).registerService(anyObject(), any(Class.class), any(Properties.class));
-		//doNothing().when(serviceRegistrar).unregisterService(anyObject(), any(Class.class));
+		//doNothing().when(serviceRegistrar).registerService(any(), any(Class.class), any(Properties.class));
+		//doNothing().when(serviceRegistrar).unregisterService(any(), any(Class.class));
 		
 		outputPanel = new OutputPanel(
 				serviceRegistrar, 
