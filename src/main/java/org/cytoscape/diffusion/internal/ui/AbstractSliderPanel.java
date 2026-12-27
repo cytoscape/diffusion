@@ -71,7 +71,11 @@ public abstract class AbstractSliderPanel extends JPanel implements PropertyChan
 		
 		for (CyRow row : localTable.getAllRows()) {
 			final Double heatValue = row.get(heatColumn, Double.class);
-			
+
+			if (heatValue == null) { // e.g. a node that was added after the diffusion
+				continue;
+			}
+
 			if (heatValue >= threshold) {
 				row.set(CyNetwork.SELECTED, Boolean.TRUE);
 			} else {

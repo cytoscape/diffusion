@@ -45,7 +45,7 @@ public class HeatSelectionPanel extends AbstractSliderPanel {
 			public void stateChanged(ChangeEvent e) {
 				if (!slider.getValueIsAdjusting()) {
 					final int newVal = slider.getValue();
-					final Double threshold = (diffusionTable.getCurrentResult().getMaxHeat() / 1000) * newVal;
+					final Double threshold = diffusionTable.getCurrentResult().getMaxHeat() * ((double) newVal / MAX);
 					setThreshold(threshold);
 					valuePanel.setValue(threshold);
 				}
@@ -53,7 +53,7 @@ public class HeatSelectionPanel extends AbstractSliderPanel {
 		});
 
 		Integer ninteithPercentile = 900;
-		final Double threshold = (diffusionTable.getCurrentResult().getMaxHeat() / 1000) * ninteithPercentile;
+		final Double threshold = diffusionTable.getCurrentResult().getMaxHeat() * ((double) ninteithPercentile / MAX);
 		setThreshold(threshold);
 		valuePanel.setValue(threshold);
 
