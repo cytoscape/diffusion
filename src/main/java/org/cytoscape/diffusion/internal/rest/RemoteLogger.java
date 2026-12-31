@@ -9,6 +9,10 @@ import java.net.MalformedURLException;
 import java.net.URL;
 import java.net.UnknownHostException;
 import java.util.Properties;
+import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.Executor;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
 
 import org.cytoscape.property.CyProperty;
 import org.slf4j.Logger;
@@ -49,7 +53,12 @@ public class RemoteLogger {
 
 	private static boolean enabled = false;
 
+	private static final int PUBLIC_IP_TIMEOUT_MILLIS = 5000;
+
 	private UdpSyslogMessageSender messageSender;
+
+	/** Sends the messages; the default logger does it in the background. */
+	private Executor executor = Runnable::run;
 
 	public static void configureFromCyProperties(CyProperty<Properties> cyProps) 
 	{
@@ -132,6 +141,25 @@ public class RemoteLogger {
 	}
 
 	private static final RemoteLogger defaultLogger = new RemoteLogger();
+	static {
+		defaultLogger.executor = createBackgroundExecutor();
+	}
+
+	/**
+	 * Logging must never delay a REST request: the servers may be slow or gone. Messages that
+	 * pile up are dropped, and the thread ends when there is nothing to send.
+	 */
+	static Executor createBackgroundExecutor() {
+		final ThreadPoolExecutor background = new ThreadPoolExecutor(1, 1, 10, TimeUnit.SECONDS,
+				new ArrayBlockingQueue<>(100), runnable -> {
+					final Thread thread = new Thread(runnable, "diffusion-remote-logger");
+					thread.setDaemon(true);
+					return thread;
+				}, new ThreadPoolExecutor.DiscardPolicy());
+		background.allowCoreThreadTimeOut(true);
+		return background;
+	}
+
 	public static final RemoteLogger getDefaultLogger() {
 		return defaultLogger;
 	}
@@ -205,6 +233,8 @@ public class RemoteLogger {
 			    URL url = getSenderAddressServiceURL(senderAddressServiceHostname);
 			    HttpURLConnection request = (HttpURLConnection) url.openConnection();
 				request.setRequestMethod("GET");
+				request.setConnectTimeout(PUBLIC_IP_TIMEOUT_MILLIS);
+				request.setReadTimeout(PUBLIC_IP_TIMEOUT_MILLIS);
 			    request.connect();
 			   
 			    JsonNode root = mapper.readTree(new InputStreamReader((InputStream) request.getContent()));
@@ -270,16 +300,18 @@ public class RemoteLogger {
 
 	private void sendMessage(SDParam... params) throws Throwable {
 		if (canSend()) {
-			SDParam[] newParams = new SDParam[params.length + 2];
-			newParams[0] = getSDParam("jvmName", jvmName);
-			newParams[1] = getSDParam("publicIP", getPublicIP());
-			System.arraycopy(params, 0, newParams, 2, params.length);
-			SyslogMessage message = getBaseMessage()
-					.withSDElement(
-							new SDElement(
-									"diffusion@cytoscape", 
-									newParams));
-			messageSender.sendMessage(message);
+			final SyslogMessage message = getBaseMessage();
+			executor.execute(() -> {
+				try {
+					SDParam[] newParams = new SDParam[params.length + 2];
+					newParams[0] = getSDParam("jvmName", jvmName);
+					newParams[1] = getSDParam("publicIP", getPublicIP());
+					System.arraycopy(params, 0, newParams, 2, params.length);
+					messageSender.sendMessage(message.withSDElement(new SDElement("diffusion@cytoscape", newParams)));
+				} catch (Throwable e) {
+					logger.error("Error sending message", e);
+				}
+			});
 		}
 	}
 

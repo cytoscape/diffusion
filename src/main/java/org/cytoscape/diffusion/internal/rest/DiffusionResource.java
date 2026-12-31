@@ -232,14 +232,18 @@ public class DiffusionResource {
 		
 		//This next section is VERY interesting. Since we're accessing DiffusionWithOptionsTaskFactory without the
 		//benefit of interceptors or CommandExecutor, we have the option of literally building tunables from scratch.
-		ListSingleSelection<String> heatColumnName = new ListSingleSelection<String>();
-		List<String> heatColumns = new ArrayList<String>();
-		heatColumns.add(diffusionParameters.heatColumnName);
-		heatColumnName.setPossibleValues(heatColumns);
-		heatColumnName.setSelectedValue(diffusionParameters.heatColumnName);
-		
-		tunableMap.put("heatColumnName", heatColumnName);
-		tunableMap.put("time", diffusionParameters.time);
+		//Options that are not given are left out, so that the task uses its defaults.
+		if (diffusionParameters != null && diffusionParameters.heatColumnName != null) {
+			ListSingleSelection<String> heatColumnName = new ListSingleSelection<String>();
+			List<String> heatColumns = new ArrayList<String>();
+			heatColumns.add(diffusionParameters.heatColumnName);
+			heatColumnName.setPossibleValues(heatColumns);
+			heatColumnName.setSelectedValue(diffusionParameters.heatColumnName);
+			tunableMap.put("heatColumnName", heatColumnName);
+		}
+		if (diffusionParameters != null && diffusionParameters.time != null) {
+			tunableMap.put("time", diffusionParameters.time);
+		}
 		TaskIterator taskIterator = diffusionWithOptionsTaskFactory.createTaskIterator(cyNetworkView);
 		taskManager.setExecutionContext(tunableMap);
 		taskManager.execute(taskIterator, taskObserver);

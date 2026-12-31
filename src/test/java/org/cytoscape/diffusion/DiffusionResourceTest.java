@@ -1,5 +1,12 @@
 package org.cytoscape.diffusion;
 
+import org.cytoscape.diffusion.internal.rest.DiffusionParameters;
+import org.cytoscape.work.util.ListSingleSelection;
+import org.mockito.ArgumentCaptor;
+import java.util.Collections;
+import static org.mockito.Mockito.verify;
+import static org.junit.Assert.fail;
+import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.mockito.ArgumentMatchers.any;
@@ -12,6 +19,7 @@ import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 
 import org.cytoscape.application.CyApplicationManager;
 import org.cytoscape.application.swing.CySwingApplication;
@@ -143,6 +151,56 @@ public class DiffusionResourceTest {
 		when(cyApplicationManager.getCurrentNetworkView()).thenReturn(cyNetworkView);
 
 
+	}
+	
+	/** The options that reach the task for a request body. */
+	private Map<String, Object> optionsFor(DiffusionParameters parameters) {
+		final CyNetworkManager networkManager = mock(CyNetworkManager.class);
+		when(networkManager.getNetwork(any(Long.class))).thenReturn(cyNetwork);
+		final CyNetworkViewManager viewManager = mock(CyNetworkViewManager.class);
+		when(viewManager.getNetworkViews(cyNetwork)).thenReturn(Arrays.asList(cyNetworkView));
+		final CIResponse<Object> ciResponse = new CIResponse<>();
+		ciResponse.data = new Object();
+		ciResponse.errors = new ArrayList<>();
+		final CIResponseFactory responseFactory = mock(CIResponseFactory.class);
+		when(responseFactory.getCIResponse(any())).thenReturn(ciResponse);
+		final ServiceTracker responseTracker = mock(ServiceTracker.class);
+		when(responseTracker.getService()).thenReturn(responseFactory);
+		final SynchronousTaskManager<Object> taskManager = mock(SynchronousTaskManager.class);
+		// Stop where the task would run: only its options matter here
+		doAnswer(i -> {
+			throw new IllegalStateException("task started");
+		}).when(taskManager).execute(any(), any());
+
+		final DiffusionResource resource = new DiffusionResource(cyApplicationManager, taskManager, networkManager,
+				viewManager, null, mock(DiffusionContextMenuTaskFactory.class), responseTracker, null, null);
+		try {
+			resource.diffuseWithOptions(cyNetworkSUID, cyNetworkViewSUID, parameters);
+			fail("the task was not started");
+		} catch (IllegalStateException e) {
+			assertEquals("task started", e.getMessage());
+		}
+		final ArgumentCaptor<Map<String, Object>> context = ArgumentCaptor.captor();
+		verify(taskManager).setExecutionContext(context.capture());
+		return context.getValue();
+	}
+
+	@Test
+	public void missingOptionsUseTheTaskDefaults() {
+		assertTrue(optionsFor(null).isEmpty());
+		assertTrue(optionsFor(new DiffusionParameters()).isEmpty());
+	}
+
+	@Test
+	public void givenOptionsReachTheTask() {
+		final DiffusionParameters parameters = new DiffusionParameters();
+		parameters.time = 0.5;
+		assertEquals(Collections.singletonMap("time", 0.5), optionsFor(parameters));
+		parameters.time = null;
+		parameters.heatColumnName = "heat";
+		final Map<String, Object> options = optionsFor(parameters);
+		assertEquals(Collections.singleton("heatColumnName"), options.keySet());
+		assertEquals("heat", ((ListSingleSelection<?>) options.get("heatColumnName")).getSelectedValue());
 	}
 	
 	@Test
