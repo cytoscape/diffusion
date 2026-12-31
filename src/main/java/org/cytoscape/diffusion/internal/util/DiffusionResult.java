@@ -1,7 +1,10 @@
 package org.cytoscape.diffusion.internal.util;
 
 import java.util.Collection;
+import java.util.Objects;
+import java.util.stream.Stream;
 
+import org.cytoscape.model.CyColumn;
 import org.cytoscape.model.CyNetwork;
 import org.cytoscape.model.CyNode;
 import org.cytoscape.model.CyRow;
@@ -29,14 +32,25 @@ public class DiffusionResult {
 		return this.rankName;
 	}
 
-	// Get the heat of the hotest node
+	// Get the heat of the hottest node
 	public Double getMaxHeat() {
-		return rankToHeat(1);
+		return heats().max(Double::compare).orElse(0d);
 	}
 
-	// Get the heat of the coldests node
+	// Get the heat of the coldest node
 	public Double getMinHeat() {
-		return rankToHeat(getMaxRank());
+		return heats().min(Double::compare).orElse(0d);
+	}
+
+	// The heat of all nodes that have one. Ranks can not be used to find the
+	// hottest or coldest node: the column may be deleted, and nodes may be added
+	// or left out of a subnetwork.
+	private Stream<Double> heats() {
+		final CyTable table = network.getTable(CyNode.class, CyNetwork.LOCAL_ATTRS);
+		final CyColumn column = table.getColumn(heatName);
+		if (column == null)
+			return Stream.empty();
+		return column.getValues(Double.class).stream().filter(Objects::nonNull);
 	}
 
 	// NOTE: This should always be 1
@@ -51,16 +65,6 @@ public class DiffusionResult {
 		return this.network.getNodeCount();
 	}
 
-	// Get the heat of the node with the given rank
-	public Double rankToHeat(Integer rank) {
-		if (rank == null)
-			return new Double(0);
-		CyRow row = getRowForRank(rank);
-		if (row == null)
-			return new Double(0);
-		return row.get(heatName, Double.class);
-	}
-
 	// Get the heat of the first node with the given heat
 	public Integer heatToRank(Double heat) {
 		return getRowForHeat(heat).get(rankName, Integer.class);
@@ -71,11 +75,6 @@ public class DiffusionResult {
 		return getFirstMatchingRow(heatName, heat);
 	}
 
-	// Get the row for the node with the given rank
-	public CyRow getRowForRank(Integer rank) {
-		return getFirstMatchingRow(rankName, rank);
-	}
-	
 	public CyRow getFirstMatchingRow(String columnName, Object value) {
 		final CyTable table = network.getTable(CyNode.class, CyNetwork.LOCAL_ATTRS);
 		
